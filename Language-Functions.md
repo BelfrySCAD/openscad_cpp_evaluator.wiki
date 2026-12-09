@@ -277,7 +277,7 @@ for (k = cfg) echo(k, cfg[k]);   // iterating an object yields its keys
 
 ### Deriving one object from another
 
-An unnamed argument is either another object — whose keys are merged in — or a **list of entries**. Each entry is `[key, value]` to set, or the single-element `[key]` to **delete**:
+An unnamed argument is either another object — whose keys are merged in — or a **list of entries**; anything else, `undef` included, warns and makes the result `undef` (since 1.64.0). Each entry is `[key, value]` to set, or the single-element `[key]` to **delete**:
 
 ```openscad
 base = object(a = 42, b = 53, c = 8);

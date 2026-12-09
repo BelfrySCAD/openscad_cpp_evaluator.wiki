@@ -200,7 +200,7 @@ try:
     Evaluator(echo_fn=lines.append).evaluate("fail.scad")
 except EvalError as e:
     print(lines)                     # ['ECHO: "before"'] -- delivered before the raise
-    print(str(e).splitlines()[0])    # ERROR: Assertion 'false' failed: "boom" in file .../fail.scad, line 2
+    print(str(e).splitlines()[0])    # ERROR: Assertion 'false' failed: "boom" in file fail.scad, line 2
 ```
 
 ## Cancelling

@@ -502,8 +502,8 @@ names, and write the geometry as they always have.
   `jar_1`, `jar_2`, ...
 - **Geometry outside any `export_as()`** is split and named as before.
 - **The name survives** transforms, `color()`, the modifier characters,
-  `render()` and your own modules. An `export_as()` inside another one keeps its
-  own name; the outer one names whatever is left.
+  `render()` and your own modules. An `export_as()` inside another one becomes
+  a part of it: see [Nesting](#nesting-one-object-made-of-parts) below.
 - **A boolean, `hull()` or an extrude loses it**, because it merges the part
   with its neighbors into new geometry. That warns:
 
@@ -512,9 +512,36 @@ names, and write the geometry as they always have.
   ```
 
   Put `export_as()` outside the operation instead: `export_as("jar") difference() { ... }`.
-- **The same name twice** warns, and the two become one part.
+- **The same name twice** in the same place warns, and the two become one part.
+  One name under two different outer names is fine.
 - In 3MF the name is the object's `name`, in OBJ its `o` line (spaces become
   `_`), in AMF its `name` metadata.
+
+### Nesting: one object made of parts
+
+An `export_as()` inside another becomes a **part** of the outer one, to any
+depth (since 1.64.0). A multi-color model then loads in a slicer as one object whose
+parts stay aligned and can each be given a filament:
+
+```openscad
+export_as("kit") {
+    color("red") base();             // kit's own geometry: a part named "kit"
+    export_as("jar") {
+        jar();
+        export_as("lid") lid();      // a part of jar, so of kit
+    }
+}
+```
+
+In 3MF, `kit` is one object on the build plate, made of the parts `kit`, `jar`
+and `lid` (3MF `<components>`). Only a top-level `export_as()` is a build-plate
+object. OrcaSlicer, which has only objects and parts, puts every part directly
+under its top-level object and shows each by its own name: the file also carries
+OrcaSlicer's `Metadata/model_settings.config` (the format Bambu Studio uses
+too). Other slicers may give the parts generic names. A file with no nesting is
+written exactly as before, with no such file.
+
+OBJ and AMF have no parts: there each nested name is its own object, as before.
 
 **In OpenSCAD**, `export_as()` is an unknown module: it warns and draws nothing
 inside it. A script meant for both guards it:

@@ -214,6 +214,9 @@ OpenSCAD does:
 WARNING: Bad range parameter in for statement: too many elements (4294967295)
 ```
 
+A zero step counts as ascending, so a range whose end is not above its start,
+`[0:0:0]` or `[5:0:0]`, just yields nothing, with no warning (since 1.64.0).
+
 The backwards-range warning belongs to the range itself, not to the loop, so a range that is
 built and never iterated still reports:
 
