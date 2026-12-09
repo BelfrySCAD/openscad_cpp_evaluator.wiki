@@ -336,7 +336,7 @@ using Value = std::variant<std::monostate,  // undef
                            ListPtr,         // std::shared_ptr<const ValueList>
                            OscRange,
                            ObjectPtr,       // std::shared_ptr<const ValueObject>
-                           ClosurePtr>;     // function (and, after 1.61.0, module) values
+                           ClosurePtr>;     // function (and, since 1.62.0, module) values
 ```
 
 Values are immutable and cheap to copy. What a host typically needs:

@@ -163,9 +163,11 @@ that `Evaluator.evaluate()` returns (see [Python API](Python-API#mapping-picks-t
   UI thread while the evaluation runs on a worker.
 - **Python and the GIL.** The binding releases the GIL for the whole parse and
   evaluation, so other Python threads keep running. On the plain path, echo
-  output is collected in C++ and handed to your `echo_fn` after the run ends,
-  on the calling thread. With a debug hook, every callback (hook, echo,
-  error-break, return hook) runs live, on the evaluating thread, with the GIL
+  output is collected in C++ and handed to your `echo_fn` in batches during
+  the run, at most every 50 ms (1.63.0 and later; earlier versions waited
+  until the run ended). With a debug hook, every callback (hook, echo,
+  error-break, return hook) runs for each event as it happens. Either way,
+  callbacks run on the thread that called `evaluate()`, with the GIL
   re-acquired for the call.
 - **Strict-comma parsing** (`oscad::StrictCommaScope`) is thread-local: it
   affects only parses on the thread that created it.

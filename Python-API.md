@@ -99,12 +99,15 @@ print(ev.dyn["$t"], "$t" in ev.dyn_explicit)   # 0.25 False
 
 ### When `echo_fn` is called
 
-- **Plain path** (no `debug_hook`): output is collected in C++ while the
-  script runs and passed to `echo_fn`, line by line, after `evaluate()`
-  finishes, on the calling thread. If the run fails, the lines it produced
-  before failing are passed to `echo_fn` first, and then `EvalError` is raised.
-  `echo_fn` therefore cannot interrupt a running evaluation; use a
-  `CancelSignal` for that.
+- **Plain path** (no `debug_hook`): output is collected in C++ and passed to
+  `echo_fn`, line by line, in batches during the run: at most every 50 ms,
+  when the next line arrives or at the evaluator's next cancellation check.
+  The rest is passed before `evaluate()` returns; if the run fails, the lines
+  it produced are passed first, and then `EvalError` is raised. Raising from
+  `echo_fn` stops the run within about 50 ms: `evaluate()` then raises
+  `EvalError` with your exception's message, chained from it, which is how a
+  host stops after N warnings. (Before 1.63.0, `echo_fn` was called only
+  after the run, and could not stop it.)
 - **Debugger path** (`debug_hook` set): `echo_fn` is called live, as each line
   is produced, on the evaluating thread.
 
@@ -196,7 +199,7 @@ lines = []
 try:
     Evaluator(echo_fn=lines.append).evaluate("fail.scad")
 except EvalError as e:
-    print(lines)                     # ['ECHO: "before"'] -- replayed before the raise
+    print(lines)                     # ['ECHO: "before"'] -- delivered before the raise
     print(str(e).splitlines()[0])    # ERROR: Assertion 'false' failed: "boom" in file .../fail.scad, line 2
 ```
 
@@ -370,7 +373,7 @@ hook is not being called, a UI asks for the next stop through a
 `FastContinueSignal` passed as `fast_continue_signal`: `request()` it from any
 thread and the next skippable stop calls the hook after all.
 
-After 1.61.0, `set_fast_continue` also takes `step_depth=None`: during a Step
+Since 1.62.0, `set_fast_continue` also takes `step_depth=None`: during a Step
 Over or Step Out, pass the depth the step is waiting for, and deeper stops on
 lines without a breakpoint skip the hook as well.
 
@@ -525,8 +528,8 @@ except ParseError as e:
     print(str(e).splitlines()[0])           # Syntax error in <string> at line 1, column 5:
 ```
 
-In 1.61.0, `format_source()` drops a comment that follows the last statement
-of the source, or follows a module body's closing brace on the same line.
+`format_source()` drops a comment that follows a module body's closing brace on
+the same line (`module m() { cube(1); } // note`; checked in 1.63.0).
 
 `format_csg_tree(evaluator.csg_tree)` gives a readable dump of the CSG tree:
 

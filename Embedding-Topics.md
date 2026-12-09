@@ -42,11 +42,15 @@ shortened to the innermost and outermost frames with one
 **C++** calls your `EchoFn` synchronously, on the evaluating thread, as each
 line is produced.
 
-**Python** batches: on the plain path the lines are collected in C++ and given
-to `echo_fn` after the run (on failure, just before `EvalError` is raised, so
-the output that led up to an error is never lost). This keeps a script that
-prints a lot from paying a GIL round trip per line. On the debugger path,
-`echo_fn` is called live.
+**Python** batches, during the run (1.63.0 and later): on the plain path the
+lines are collected in C++ and handed to `echo_fn` at most every 50 ms, when
+the next line arrives or at the evaluator's next cancellation check, so a few
+lines followed by slow geometry still arrive within about 50 ms. Anything left
+is delivered before `evaluate()` returns or raises, so the output that led up
+to an error is never lost. Batching keeps a script that prints a lot from
+paying a GIL round trip per line. On the debugger path, `echo_fn` is called
+for every line as it is produced. (Before 1.63.0 the plain path delivered
+everything after the run.)
 
 A script can print a great deal. A GUI host should not append one widget
 update per line; batch them (BelfrySCAD flushes every 100 ms and caps how
@@ -57,8 +61,11 @@ many lines one render shows), and collapse exact repeats.
 There is no built-in warning limit. In C++, an `EchoFn` that throws aborts the
 evaluation, with the exception propagating out of `evaluate()`. A host that
 wants "stop after N warnings" counts `WARNING:` lines in its callback and
-throws (or sets the cancel flag) when the count is reached. In Python the plain
-path's `echo_fn` runs after the run is over, so it cannot stop a run.
+throws (or sets the cancel flag) when the count is reached. In Python,
+raising from `echo_fn` does the same: the run stops within about 50 ms and
+`evaluate()` raises `EvalError` carrying your exception's message, chained
+from it (`__cause__`). Before 1.63.0 the plain path's `echo_fn` ran after the
+run was over, so it could not stop one.
 
 ## Cancellation
 
@@ -139,7 +146,7 @@ Pause button, or a breakpoint added mid-run, has to reach the evaluator
 another way: set the interrupt flag (`setFastContinueInterruptFlag()`, Python
 `FastContinueSignal.request()`), and the next stop calls the hook after all.
 The hook then decides afresh and calls `setFastContinueBreakpoints` again (with
-`std::nullopt`/`None` to go back to every stop). After 1.61.0 a `stepDepth`
+`std::nullopt`/`None` to go back to every stop). Since 1.62.0 a `stepDepth`
 argument extends the same skipping to Step Over and Step Out: stops deeper than
 the given depth, on lines without a breakpoint, skip the hook.
 
