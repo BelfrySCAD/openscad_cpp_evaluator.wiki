@@ -100,7 +100,7 @@ Every statement, function and special variable on one page, with its arguments. 
 | `resize([x, y, z], auto = false)` | [Resize](Language-Transformations#resize) to a size; `0` keeps that axis, unless `auto` |
 | `mirror([x, y, z])` | [Mirror](Language-Transformations#mirror) across the plane with this normal |
 | `multmatrix(m)` | [Apply](Language-Transformations#multmatrix) a 4×4, 4×3 or 3×3 matrix |
-| `color("name"/"xkcd:name"/"#rrggbb"/[r, g, b, a], alpha = 1)` | [Colour](Language-Transformations#color) |
+| `color("name"/"xkcd:name"/"#rrggbb"/[r, g, b, a], alpha = 1)` | [Color](Language-Transformations#color) |
 | `hull()` | [Convex hull](Language-Other-Modules#hull) of the children |
 | `minkowski()` | [Minkowski sum](Language-Other-Modules#minkowski): round or grow a shape by another |
 | `minkowski_difference()` † | [Erode](Language-Extensions#minkowski_difference) the first child by the rest |
