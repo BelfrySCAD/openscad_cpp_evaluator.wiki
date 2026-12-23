@@ -410,6 +410,7 @@ paths = import("outline.svg");        // [ [[x,y], …], … ]
 | `.json` | Objects become [objects](Language-Functions#objects), arrays become lists, `null` becomes `undef` |
 | `.stl` `.obj` `.off` `.3mf` | A VNF: `[vertices, faces]` |
 | `.svg` `.dxf` | A region: a list of closed paths |
+| `.scad` | The library as one object, its names never colliding with yours: see [Libraries as objects](Language-Extensions#libraries-as-objects) |
 
 Using `import("x.json")` as a geometry statement draws nothing and prints OpenSCAD's "Unsupported file format" error — JSON returns data, not geometry.
 

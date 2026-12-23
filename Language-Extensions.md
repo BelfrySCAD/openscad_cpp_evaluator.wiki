@@ -1227,6 +1227,8 @@ Every name the evaluator knows, with its current level:
 | `render-module` | 1 | [`render_module()`](#render_module) |
 | `function-ref` | 1 | [`function NAME` and `function_ref()`](#functions-and-modules-as-values) |
 | `module-ref` | 1 | [`module NAME`, `module_ref()`, module literals, `is_module()`](#functions-and-modules-as-values) |
+| `import-library` | 1 | [`lib = import("lib.scad")`](#libraries-as-objects) |
+| `self` | 1 | [`self` in methods](#self) |
 | `polyhedron-vnf` | 1 | [`polyhedron()` from a VNF or object](#polyhedron-from-a-vnf-or-object) |
 | `separate-children` | 1 | [`children(separate=true)`](#childrenseparatetrue) |
 | `minkowski-diff` | 1 | [`minkowski_difference()`](#minkowski_difference) |
