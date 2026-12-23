@@ -15,6 +15,7 @@ A script using anything here will not run correctly in OpenSCAD — and **OpenSC
 | [`render()` as an expression](#render-as-an-expression) | Measure geometry you just built | `render-expr` |
 | [`render_module()`](#render_module) | The same measurement, as a call OpenSCAD can parse | `render-module` |
 | [Functions and modules as values](#functions-and-modules-as-values) | `function cos`, `function_ref()`, `module box`, `module_ref()`, module literals | `function-ref`, `module-ref` |
+| [Libraries as objects](#libraries-as-objects) | `b = import("BOSL2/std.scad")`, `b.cuboid(10);`, methods with `self` | `import-library`, `self` |
 | [`children(separate=true)`](#childrenseparatetrue) | Splice forwarded children in as separate statements | `separate-children` |
 | [`minkowski_difference()`](#minkowski_difference) | Erosion — the inverse of `minkowski()` | `minkowski-diff` |
 | [`offset()` of a solid](#offset-of-a-solid) | Grow or shrink a solid: rounded, sharp or chamfered | `offset-3d` |
@@ -177,6 +178,105 @@ f = !is_undef($_SUPPORTED_FEATURE) && supported_feature("function-ref")
   ? function_ref("cos")
   : function (x) cos(x);
 ```
+
+---
+
+## Libraries as objects
+
+> Feature names **`import-library`** and **`self`** — each is `1` here, `0` where it is missing.
+
+**The problem it solves:** `include` and `use` pour a library's names into
+yours, so two libraries that both define `box` collide, and so do a library's
+names and your own. `import()` of a `.scad` file gives you the library as one
+value instead, and everything in it is reached through that value.
+
+```openscad
+b = import("BOSL2/std.scad");
+
+b.cuboid([10, 20, 30], rounding=2);   // a statement: the module cuboid
+v = b.cyl(h=10, r=2);                 // an expression: the function cyl (a VNF)
+echo(b.UP);                           // a value: [0, 0, 1]
+```
+
+The value is an [object](Language-Functions#objects):
+
+```openscad
+object(_type="lib", val=object(...), fn=object(...), mod=object(...))
+```
+
+- **`val`** holds the library's variables, **`fn`** its functions and
+  **`mod`** its modules, so `b.val.UP`, `b.fn.cyl(h=10, r=2)` and
+  `b.mod.cuboid(10);` say exactly which one you mean. BOSL2 has 226 names that
+  are both a function and a module, and here they never collide.
+- **The short forms pick by where they are written.** A statement
+  `b.cuboid(10);` takes a module: `b.cuboid` if that is one, then
+  `b.mod.cuboid`, then a module stored in `b.val`. A call in an expression
+  takes a function the same way, through `b.fn`. A plain read `b.UP` takes
+  `b.UP`, then `b.val.UP`. `b["UP"]` is a plain key lookup with no fallback.
+- These short forms work for **any** object that has `val`, `fn` or `mod`
+  objects in it, whatever its `_type`, and an object's own keys always come
+  first, so `object(b, cuboid=module() { ... })` overrides one member for
+  you. A name found nowhere warns, naming it: `Ignoring unknown function
+  'b.nope'`, or `Ignoring unknown variable "b.NOPE"` for a value. (An object
+  without `val`, `fn` or `mod` reads a missing key as `undef`, silently, as
+  before.)
+
+What the object holds:
+
+- The library's own top level, with its `include`s expanded, so
+  `import("BOSL2/std.scad")` is all of BOSL2. Not what it only `use`s, not
+  `$`-variables, and not names starting with `_` unless you pass
+  `privates=true`.
+- Each value once: a file's variables are worked out once per run, and a file
+  imported twice, or also `use`d, is the same file, so two imports are equal.
+- The library's code sees its own names and never yours: your `cube` module
+  does not change what its `cube(1)` draws, and its names never appear among
+  yours. `$`-variables still pass from caller to callee; one you never set
+  takes the library's own top-level value, as it would under `include`.
+
+The file is found as `use` and `include` find one: beside the script, then in
+the libraries folder. Anything else `import()` reads is still
+[data](#import-in-expressions).
+
+### `self`
+
+A function or module literal read off an object gets that object as `self`,
+so an object can carry methods:
+
+```openscad
+o  = object(x=0, incr=function(y=1) object(self, x=self.x + y));
+o2 = o.incr();            // x = 1
+o3 = o.incr().incr();     // x = 2
+
+c = object(r=2, area=function() self.r * self.r, draw=module(h) { cylinder(r=self.r, h=h); });
+a = c.area;  echo(a());   // 4: a method read off keeps its object
+d = c.draw;  d(1);
+```
+
+- Only a literal whose body uses `self` is bound. Anything else comes back
+  unchanged, so a library's functions and plain values compare and test as
+  before.
+- `object()` copies the stored literal, not a bound one, so a copy binds to
+  itself: `object(c, r=3).area()` is 9.
+- A method read off stays bound to the object it was read from:
+  `object(r=5, m=c.area).m()` is still 4. Store the literal itself, from
+  `c["area"]`, to rebind it.
+- The receiver is the object written before the dot: `b.foo()` gets `b` even
+  when `foo` is found in `b.val`.
+- A literal written inside a method keeps that method's `self`, as an arrow
+  function does in JavaScript. A module method's `children()` see the
+  caller's `self`, not the method's.
+- A literal never read off an object has no `self`: reading it warns
+  `Ignoring unknown variable "self": a function or module literal has self only
+  when read from an object`.
+- Named `function`s and `module`s never get `self`. A parameter or local
+  named `self` hides it. Outside a literal `self` is an ordinary name, but
+  inside a literal read off an object it is that object, even if you also
+  have a variable called `self`.
+
+`b.mod.box(10);` is new **syntax** and does not load in OpenSCAD. `self.r` and
+`m = b.mod.box; m(10);` do parse there, so a portable file can guard them with
+`supported_feature("self")`.
 
 ---
 
@@ -442,6 +542,7 @@ paths = import("outline.svg");        // [ [[x,y], …], … ]
 | `.json` | Objects become [objects](Language-Functions#objects), arrays become lists, `null` becomes `undef` |
 | `.stl` `.obj` `.off` `.3mf` | A VNF: `[vertices, faces]` |
 | `.svg` `.dxf` | A region: a list of closed paths |
+| `.scad` | The library as an object: see [Libraries as objects](#libraries-as-objects) |
 
 Using `import("x.json")` as a geometry *statement* is an error — JSON returns
 data, not geometry.

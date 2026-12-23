@@ -179,6 +179,8 @@ Every statement, function and special variable on one page, with its arguments. 
 | `object(base, [["key", value], ["drop"]])` † | [A copy](Language-Functions#deriving-one-object-from-another) with keys added, changed or removed |
 | `has_key(obj, "key")` | Whether a key exists |
 | `data = import("file.json");` † | [Read](Language-Extensions#import-in-expressions) a JSON, STL or SVG file as a value |
+| `b = import("BOSL2/std.scad");` † | [A library as an object](Language-Extensions#libraries-as-objects): `b.cuboid(10);` `b.cyl(h=1, r=1)` `b.UP`, or `b.mod.` / `b.fn.` / `b.val.` |
+| `object(x = 0, f = function() self.x)` † | [A method](Language-Extensions#self): a literal read off an object has it as `self` |
 
 ## Fonts and DXF
 
