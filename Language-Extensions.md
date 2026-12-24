@@ -66,6 +66,24 @@ script can tell it from any other object. It can go straight back in:
 polyhedron(part);        // re-draw what was measured
 ```
 
+A fuller example — weigh a part, and refuse to build one that will not fit:
+
+```openscad
+// A hollow handle: how heavy is it, and will it fit the box?
+module handle() difference() {
+    cylinder(h = 80, d = 30, $fn = 64);
+    translate([0, 0, 2]) cylinder(h = 80, d = 24, $fn = 64);
+}
+
+m    = render() { handle(); };
+size = m.boundingbox[1] - m.boundingbox[0];
+
+echo(size = size, grams = m.volume / 1000 * 1.24);   // [30, 30, 80], 26.3 g of PLA
+echo(through_holes = m.genus);                       // 0: no hole goes right through
+assert(size.z <= 100, "too tall for the box");
+handle();
+```
+
 Full reference: [Other Modules ▸ As an expression](Language-Other-Modules#as-an-expression--measuring-your-own-geometry).
 
 > **Costs a keyword.** `render` is a reserved word here, so it cannot be a
@@ -88,6 +106,19 @@ module bracket(w, h = 10) { cube([w, 20, h]); }
 
 m = render_module("bracket", 40, h = 5);   // as if: render() { bracket(40, h = 5); }
 echo(m.volume);                            // 4000
+```
+
+Knowing a part's size lets another module place it:
+
+```openscad
+// Center a module on the origin, wherever it was built
+module bracket(w, h = 10) { cube([w, 20, h]); }
+
+module centered(name, w) {
+    b = render_module(name, w).boundingbox;
+    translate(-(b[0] + b[1]) / 2) children();
+}
+centered("bracket", 40) bracket(40);
 ```
 
 The first argument is the module's name, as a string; the rest are bound as
@@ -155,6 +186,19 @@ translate([5, 0, 0]) lit(2) sphere(1); // a literal can take children
 echo(is_module(m), is_function(m));    // true, false
 ```
 
+The helper described above, with the shape to draw as an argument:
+
+```openscad
+// Draw any shape at each of these points
+module at_each(shape, points) for (p = points) translate(p) shape(3);
+
+corners = [for (x = [-10, 10], y = [-10, 10]) [x, y, 0]];
+post    = module (s) { cylinder(h = 12, r = s / 2, $fn = 24); };
+
+at_each(module_ref("cube"), corners);
+translate([40, 0, 0]) at_each(post, corners);
+```
+
 A module value is called as a **statement**, exactly like a module, with
 arguments and children. It is reached only when the name is neither a user
 module nor a built-in one: modules always win, so no script that ran before
@@ -196,6 +240,27 @@ b = import("BOSL2/std.scad");
 b.cuboid([10, 20, 30], rounding=2);   // a statement: the module cuboid
 v = b.cyl(h=10, r=2);                 // an expression: the function cyl (a VNF)
 echo(b.UP);                           // a value: [0, 0, 1]
+```
+
+Two files may use the same names, and neither gets in the other's way:
+
+```openscad
+// parts_a.scad
+wall = 2;
+module box(s) cube(s);
+```
+```openscad
+// parts_b.scad
+wall = 5;
+module box(s) sphere(d = s, $fn = 32);
+```
+```openscad
+a = import("parts_a.scad");
+b = import("parts_b.scad");
+
+a.box(10);                          // a cube
+translate([20, 0, 0]) b.box(10);    // a sphere
+echo(a.wall, b.wall);               // 2, 5
 ```
 
 The value is an [object](Language-Functions#objects):
@@ -320,6 +385,18 @@ could write `difference() { children(0); children([1:$children-1]); }`, since
 `A - (B ∪ C)` equals `A - B - C`. That identity does not hold for
 intersection.
 
+With the splice, it works for any number of children:
+
+```openscad
+module overlap() { intersection() children(separate=true); }
+
+overlap() {
+    cube(20, center = true);
+    sphere(r = 13, $fn = 64);
+    cylinder(h = 30, r = 9, center = true, $fn = 64);
+}
+```
+
 Full reference: [Syntax ▸ separate=true](Language-Syntax#separatetrue--children-as-separate-statements).
 
 > **Costs `$children` parity.** This is the one place `$children` differs from
@@ -341,10 +418,18 @@ Full reference: [Syntax ▸ separate=true](Language-Syntax#separatetrue--childre
 OpenSCAD shrinks one, so a 3D clearance fit cannot be expressed at all.
 
 ```openscad
-// Shrink a part by 0.2 mm so it drops into its pocket
-minkowski_difference() {
-    my_part();
-    sphere(r = 0.2);
+module peg() linear_extrude(12) polygon([[0, 0], [16, 0], [12, 8], [4, 8]]);
+
+// A block with a peg-shaped pocket...
+difference() {
+    translate([-4, -4, 0]) cube([24, 16, 10]);
+    translate([0, 0, 2]) peg();
+}
+
+// ...and a peg eroded by about 0.2 mm all round, so it drops in
+translate([30, 0, 0]) minkowski_difference() {
+    peg();
+    sphere(r = 0.2, $fn = 16);
 }
 ```
 
@@ -368,6 +453,9 @@ nothing in OpenSCAD grows one with its edges kept **sharp** or **chamfered**, an
 shrinks one at all. `offset()` does all of it, with the arguments it already takes in 2D:
 
 ```openscad
+module block() difference() { cube([14, 10, 10]); translate([7, -1, 5]) cube([8, 12, 6]); }
+module peg() cylinder(h = 20, d = 8, $fn = 48);
+
 offset(delta = 2)                 block();   // every face out 2, edges and corners sharp
 offset(delta = 2, chamfer = true) block();   // edges and corners cut flat
 offset(r = 2, $fn = 24)           block();   // rounded
@@ -411,6 +499,18 @@ simplify(0.05) imported_part();
 Moves the surface by no more than `tolerance`. Works on 2D regions as well as
 3D solids.
 
+Measure what it saves with [`render()`](#render-as-an-expression):
+
+```openscad
+module knob() sphere(r = 20, $fn = 200);
+
+before = render() { knob(); };
+after  = render() { simplify(0.05) knob(); };
+echo(len(before.faces), len(after.faces));   // 39996, 8474
+
+simplify(0.05) knob();
+```
+
 Full reference: [Other Modules ▸ simplify](Language-Other-Modules#simplify).
 
 ---
@@ -435,6 +535,21 @@ any geometry.
 *discards* vertices — see the full reference for why a repaired mesh can come
 out watertight but ugly.
 
+A complete example. Without the repair, `difference()` cannot cut this cube at all:
+
+```openscad
+// A cube whose top face was never written
+pts   = [[0,0,0], [10,0,0], [10,10,0], [0,10,0], [0,0,10], [10,0,10], [10,10,10], [0,10,10]];
+sides = [[0,1,2,3], [4,5,1,0], [5,6,2,1], [6,7,3,2], [7,4,0,3]];
+
+difference() {
+    mesh_repair(0.0001) polyhedron(pts, sides);    // closed again, so it can be cut
+    translate([5, 5, -1]) cylinder(h = 12, r = 3, $fn = 32);
+}
+```
+
+The console still warns that the `polyhedron()` is open, then says `1 hole filled (2 triangles)`.
+
 Full reference: [Other Modules ▸ mesh_repair](Language-Other-Modules#mesh_repair).
 
 ---
@@ -452,6 +567,19 @@ hole and slot, and it needs a valid solid to start from.
 alpha_wrap(alpha=3, offset=0.5) bracket();
 alpha_wrap() import("scan.stl");        // defaults scale with the model
 alpha_wrap(alpha=2, points=scan_points); // a point cloud
+```
+
+A complete example. `%` shows the original as a ghost inside its wrap:
+
+```openscad
+module engine() {
+    cube([40, 24, 20]);
+    for (x = [4 : 4 : 36]) translate([x, 0, 20]) cube([1, 24, 8]);     // cooling fins
+    translate([20, 24, 10]) rotate([-90, 0, 0]) cylinder(h = 8, d = 6, $fn = 24);
+}
+
+%engine();
+alpha_wrap(alpha = 4, offset = 0.5) engine();      // the fins become one solid block
 ```
 
 Wraps all its 3D children together in one closed, manifold skin, as if shrink-wrapped:
@@ -495,6 +623,16 @@ alpha_wrap(alpha=2, points=scan_points);
 vnf = render() { alpha_wrap(points=scan_points); };   // the wrapped mesh, as a value
 ```
 
+With points made up on the spot, so it runs as it is:
+
+```openscad
+// 600 points spread over an egg
+pts = [for (i = [0 : 599])
+       let (z = 1 - 2 * (i + 0.5) / 600, a = i * 137.508, r = sqrt(1 - z * z))
+       [20 * r * cos(a), 20 * r * sin(a), 28 * z]];
+alpha_wrap(points = pts);
+```
+
 Give `points=` or children, not both: both together is an error. A list that isn't all `[x, y, z]`
 numbers warns and wraps nothing. With no `alpha`, a point cloud gets the larger of 1/20 of its
 bounding-box diagonal and 1.5 × the median distance between neighbouring points: with an `alpha`
@@ -519,6 +657,18 @@ polyhedron(part.vnf);                   // or just its mesh
 
 A 2-list is only read as a VNF when `faces` was not supplied separately, so
 the ordinary two-argument call is never reinterpreted.
+
+You do not need BOSL2 to use one. A function can return a whole mesh:
+
+```openscad
+// A pyramid as one value: easy to return from a function
+function pyramid(s, h) = [
+    [[0,0,0], [s,0,0], [s,s,0], [0,s,0], [s/2, s/2, h]],      // vertices
+    [[0,1,2,3], [1,0,4], [2,1,4], [3,2,4], [0,3,4]]           // faces
+];
+
+polyhedron(pyramid(20, 15));
+```
 
 Full reference: [3D Primitives ▸ polyhedron](Language-3D-Primitives#polyhedron).
 
@@ -546,6 +696,22 @@ paths = import("outline.svg");        // [ [[x,y], …], … ]
 
 Using `import("x.json")` as a geometry *statement* is an error — JSON returns
 data, not geometry.
+
+A plate described by a data file, `config.json`:
+
+```json
+{ "name": "panel", "size": [60, 40, 3], "holes": [[8, 8], [52, 8], [52, 32], [8, 32]] }
+```
+
+```openscad
+cfg = import("config.json");
+
+difference() {
+    cube(cfg.size);
+    for (p = cfg.holes) translate([p.x, p.y, -1]) cylinder(h = 5, d = 4, $fn = 24);
+}
+$export_name = cfg.name;
+```
 
 Full reference: [Other Modules ▸ import](Language-Other-Modules#import).
 
@@ -596,6 +762,19 @@ export_as("lid") translate([80, 0, 0]) lid();
 Exported as 3MF, OBJ or AMF, that is two objects named `jar` and `lid`,
 whatever their colors and however they touch. The other formats have no object
 names, and write the geometry as they always have.
+
+A complete file to try, with the two parts it names:
+
+```openscad
+module jar() difference() {
+    cylinder(h = 40, r = 20, $fn = 96);
+    translate([0, 0, 2]) cylinder(h = 40, r = 18, $fn = 96);
+}
+module lid() cylinder(h = 4, r = 21, $fn = 96);
+
+export_as("jar") jar();
+export_as("lid") translate([50, 0, 0]) lid();
+```
 
 - **A named part follows the "one object per disconnected piece" export option**
   (`splitComponents`). With it on, the part is split into its connected pieces. A part
@@ -676,6 +855,14 @@ sphere(r = 10, style = "icosa");
 
 `"orig"` (the default) and `"octa"` are what OpenSCAD builds; `"aligned"`,
 `"stagger"` and `"icosa"` match BOSL2's `spheroid()`.
+
+All five side by side; turn on edges in the viewport to compare them:
+
+```openscad
+styles = ["orig", "aligned", "stagger", "octa", "icosa"];
+
+for (i = [0 : 4]) translate([25 * i, 0, 0]) sphere(r = 10, style = styles[i], $fn = 24);
+```
 
 Full reference: [3D Primitives ▸ style=](Language-3D-Primitives#style).
 
@@ -910,6 +1097,30 @@ Neither is reachable any other way. The blobs **merge smoothly** where they
 meet — a `union()` would leave a crease. The gyroid exists only as an
 equation; there is nothing to build it out of.
 
+Here is the code for both:
+
+```openscad
+// blended blobs
+function ball(p, center, r) = r*r / (norm(p - center)^2 + 0.01);
+
+levelset(function(x,y,z) let(p = [x,y,z])
+             ball(p, [-9,0,0], 7) + ball(p, [9,0,0], 7) + ball(p, [0,9,2], 6),
+         bounds   = [[-24,-18,-16],[24,24,16]],
+         isovalue = [1, 1e18],     // at or above 1 is inside
+         edge     = 0.5);
+```
+
+```openscad
+// a gyroid: P is the length of one repeat
+P = 22;
+k = 360 / P;                       // trig is in degrees
+
+levelset(function(x,y,z) sin(k*x)*cos(k*y) + sin(k*y)*cos(k*z) + sin(k*z)*cos(k*x),
+         bounds   = [[-16,-16,-16],[16,16,16]],
+         isovalue = [-0.35, 0.35], // a band around the surface, so it has thickness
+         edge     = 0.55);
+```
+
 Or hand it a grid you already have, `field[i][j][k]` with `i`,`j`,`k` running
 along x, y and z:
 
@@ -1087,6 +1298,11 @@ without commenting things out and re-rendering.
 Wrap any block, with a label to tell several apart:
 
 ```openscad
+module gear() linear_extrude(4) difference() {
+    circle(r = 8, $fn = 48);
+    circle(r = 2, $fn = 24);
+}
+
 profile_time("gears") {
     for (i = [0:5]) rotate(i * 60) translate([20, 0, 0]) gear();
 }
@@ -1165,6 +1381,16 @@ A `class` attribute is a **space-separated list**, so `class="cut outline"` is
 found by either name. That is the point: a drawing marks each line with what it
 *is*, and the script asks for the ones it wants.
 
+For example, this `panel.svg` holds one outline and two score lines:
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" width="60mm" height="40mm" viewBox="0 0 60 40">
+  <rect id="outline" width="60" height="40"/>
+  <rect class="score" x="19.5" width="1" height="40"/>
+  <rect class="score" x="39.5" width="1" height="40"/>
+</svg>
+```
+
 `id=` is upstream's own parameter and needs no guard. Only `class=` is an
 extension here.
 
@@ -1189,6 +1415,18 @@ script can check rather than assume:
 | `object-function` | 1 | [`object()`](Language-Functions#objects). Behind `--enable=object-function` in OpenSCAD before 2026.11; available without it in 2026.11-RC1 |
 | `roof-op` | 1 | [`roof()`](Language-2D-to-3D#roof), both `method="voronoi"` and `method="straight"`. Behind `--enable=roof` in OpenSCAD, including 2026.11-RC1 |
 | `discretization-by-error` | 1 | [`$fe`](Language-Special-Variables#resolution-fn-fe-fa-fs). Behind `--enable=discretization-by-error` in OpenSCAD |
+
+All three in one file:
+
+```openscad
+screw = object(d = 4, head = 7, len = 16);      // object(): named fields
+big   = object(screw, len = 30);                // a copy with one changed
+echo(big.d, big.len, has_key(big, "head"));     // 4, 30, true
+
+roof() square([30, 18], center = true);         // roof(): a hip roof over any 2D shape
+
+translate([40, 0, 0]) sphere(r = 10, $fe = 0.05);   // $fe: facets within 0.05 mm of the true curve
+```
 
 ---
 
@@ -1248,7 +1486,7 @@ Every name the evaluator knows, with its current level:
 | `roof-op` | 1 | `roof()` — [experimental upstream](#experimental-upstream-always-on-here), both methods |
 | `discretization-by-error` | 1 | `$fe` — [experimental upstream](#experimental-upstream-always-on-here), always on here |
 
-Twenty-two names in all. [`breakpoint()`](Language-Other-Modules#breakpoint) has none: it is harmless where it is missing, since OpenSCAD only warns about the unknown module.
+Twenty-four names in all. [`breakpoint()`](Language-Other-Modules#breakpoint) has none: it is harmless where it is missing, since OpenSCAD only warns about the unknown module.
 
 The useful shape is an assert, which turns a wrong render into a clear stop:
 
