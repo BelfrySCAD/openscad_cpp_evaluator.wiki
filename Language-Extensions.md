@@ -94,7 +94,7 @@ Full reference: [Other Modules ▸ As an expression](Language-Other-Modules#as-a
 
 ## `render_module()`
 
-> Feature name **`render-module`** — `supported_feature("render-module")` is `1` here, `0` where it is missing.
+> Feature name **`render-module`** — `supported_feature("render-module")` is `2` here (`1` before it took a module value), `0` where it is missing.
 
 **The problem it solves:** [`render()` as an expression](#render-as-an-expression)
 is new syntax, so a file containing it cannot even be loaded by OpenSCAD, and a
@@ -121,17 +121,22 @@ module centered(name, w) {
 centered("bracket", 40) bracket(40);
 ```
 
-The first argument is the module's name, as a string; the rest are bound as
-the call `bracket(40, h = 5)` would bind them, `$` arguments included, with the
+The first argument is the module's name, as a string, or a module value (below);
+the rest are bound as the call `bracket(40, h = 5)` would bind them, `$` arguments included, with the
 same warning for an argument the module does not declare. The result is the
 same object `render()` returns, and nothing is drawn.
 
-- **The module is looked up from where the call is written**, as a module call
+- **A module value works in place of the name**: a module from an
+  [imported library](#libraries-as-objects), `render_module(b.mod.cuboid, 10)`,
+  a `module_ref()`, or a module literal. Write `b.mod.cuboid`, not `b.cuboid`,
+  which reads the library's *value* of that name.
+- **A name is looked up from where the call is written**, as a module call
   there would find it, so a module declared inside the calling module is found.
 - **The module gets no children** (`$children` is `0`). Wrap it in a module of
   your own to supply some.
-- **Only user modules.** A built-in name (`render_module("cube", 2)`), a name
-  that is not a string, or no such module warns and returns `undef`.
+- **Only user modules.** A built-in one (`render_module("cube", 2)`), a first
+  argument that is neither a string nor a module, or no such module warns and
+  returns `undef`.
 
 Guarded, a library can use it in OpenSCAD's presence without a single warning
 there, since `&&` never reaches the unknown function:
@@ -1462,7 +1467,7 @@ Every name the evaluator knows, with its current level:
 | Name | Level | Feature |
 |---|---|---|
 | `render-expr` | 2 | [`render()` as an expression](#render-as-an-expression). 2: the object has `_type = "geom"` |
-| `render-module` | 1 | [`render_module()`](#render_module) |
+| `render-module` | 2 | [`render_module()`](#render_module) |
 | `function-ref` | 1 | [`function NAME` and `function_ref()`](#functions-and-modules-as-values) |
 | `module-ref` | 1 | [`module NAME`, `module_ref()`, module literals, `is_module()`](#functions-and-modules-as-values) |
 | `import-library` | 1 | [`lib = import("lib.scad")`](#libraries-as-objects) |
