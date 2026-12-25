@@ -328,10 +328,21 @@ Formats and what they carry:
 | SVG (`.svg`) | | 2D only. 1:1 in millimetres; the page is cut to fit the model. |
 | PDF (`.pdf`) | | 2D only. 1:1, centred on a fixed paper size, with a ruler labelled in model coordinates (useful for checking a printer's scaling). |
 | DXF (`.dxf`) | | 2D only. OpenSCAD's layout (closed `LWPOLYLINE`s on layer 0), at full coordinate precision. |
+| CSG (`.csg`) | yes | 2D or 3D. The model as plain OpenSCAD calls, with exact shapes: see below. |
 
 The 2D formats raise `Current top level object is not a 2D object.` for a 3D
 model, as OpenSCAD does. A model that mixes 2D and 3D at top level exports
 only the dimension of the first object, with a warning.
+
+**`.csg` writes the calls, not the mesh.** The script is gone and every number is
+final, in the layout of OpenSCAD's own `.csg` export, so a cylinder is still a
+radius and a height. OpenSCAD opens the file, and FreeCAD can build exact solids
+from it and save STEP (its importer fails on some models, which is why BelfrySCAD
+[prepares the file first](https://github.com/BelfrySCAD/BelfrySCAD/wiki/Exporting#step-through-freecad)).
+`text()`, imported files and this library's own extensions, such as 3D
+`offset()`, are written as finished polygons and polyhedra, and a warning names
+them. It is written from the CSG tree: Python's `geometry` handle carries it, and
+a C++ host passes it as `ExportOptions::csgTree`.
 
 Ask the library for its list of extensions (`exportExtensions()`,
 `export_extensions()`) rather than keeping your own: a hand-written copy goes

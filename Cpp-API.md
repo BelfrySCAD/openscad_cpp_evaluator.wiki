@@ -562,7 +562,7 @@ it can resolve (`FontFace`: `family`, `style`, `path`). See
 ```cpp
 std::vector<std::string> exportModel(const std::string& path, const std::vector<ColoredBody>& bodies,
                                      const ExportOptions& opts = {});
-const std::vector<std::string>& exportExtensions();   // ".3mf", ".amf", ".dxf", ".pdf", ".stl", ...
+const std::vector<std::string>& exportExtensions();   // ".3mf", ".amf", ".csg", ".dxf", ".pdf", ...
 ```
 
 Pass the result of `toRenderableBodies()` (default slab height). The format
@@ -582,6 +582,7 @@ cannot be opened. The 2D formats (SVG, PDF, DXF) throw
 | `ExportSvgOptions svg` | | `fill` (false), `fillColor` ("white"), `stroke` (true), `strokeColor` ("black"), `strokeWidth` (0.35). |
 | `ExportPdfOptions pdf` | | `paper` (A4; also A6, A5, A3, Letter, Legal, Tabloid), `orientation` (Portrait; Landscape, Auto), `showScale` (true), `showScaleMsg` (true), `showGrid` (false), `gridSize` (10), `showFilename` (false), `designFilename`, `fill` (false), `fillColor` ("black"), `stroke` (true), `strokeColor` ("black"), `strokeWidth` (0.35), `addMetaData` (true), `metaTitle`, `metaAuthor`, `metaSubject`, `metaKeywords`. `paperFromName()` and `orientationFromName()` convert names. |
 | `ExportPovOptions pov` | | `std::optional<ExportPovCamera> camera`: `vpt[3]`, `vpr[3]`, `distance`, `fov` (22.5). None frames the model's bounding box. |
+| `const std::vector<std::unique_ptr<CSGNode>>* csgTree` | `nullptr` | `.csg` only, and required there: the tree the bodies came from, `&evaluator.csgTree` after `evaluate()`. Borrowed for the call. |
 
 ```cpp
 ExportOptions opts;
@@ -589,6 +590,9 @@ opts.splitComponents = true;
 for (const std::string& w : exportModel("model.3mf", toRenderableBodies(bodies), opts))
     std::cerr << "WARNING: export: " << w << "\n";
 ```
+
+A host that keeps the tree from render to export, for `.csg`, can call
+`trimCsgTree(tree)` to drop everything the writer does not read.
 
 The individual writers (`writeStl`, `writeThreeMf`, `writeSvg`, ...) and
 `splitBodiesForExport()` are also public, but `exportModel()` is the entry

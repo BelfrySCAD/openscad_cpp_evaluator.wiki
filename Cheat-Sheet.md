@@ -128,7 +128,7 @@ Every statement, function and special variable on one page, with its arguments. 
 |---|---|
 | `render(convexity = 1) { ... }` | [Build](Language-Other-Modules#render) the children's geometry now |
 | `obj = render() { ... };` † | [Measure](Language-Extensions#render-as-an-expression) the children without drawing them: `obj.volume` `area` `genus` `boundingbox` `vertices` `faces` `vnf` `dim` |
-| `obj = render_module("name", args…);` † | [The same measurement](Language-Extensions#render_module) of one module call, as a plain function call that parses in OpenSCAD |
+| `obj = render_module("name", args…);` `render_module(lib.mod.name, args…)` † | [The same measurement](Language-Extensions#render_module) of one module call, as a plain function call that parses in OpenSCAD |
 | `simplify(tolerance) { ... }` † | [Fewer triangles](Language-Extensions#simplify), moving the surface at most `tolerance` |
 | `mesh_repair(tolerance) { ... }` † | [Weld and close](Language-Extensions#mesh_repair) a broken mesh |
 | `alpha_wrap(alpha, offset) { ... }` † | [Shrink-wrap](Language-Extensions#alpha_wrap) the children in one closed skin, bridging gaps narrower than about `2*alpha`; `points=` wraps a point cloud instead |

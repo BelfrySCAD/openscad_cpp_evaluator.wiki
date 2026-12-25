@@ -27,7 +27,7 @@ The input file and `-o` are both required. Running with neither prints the usage
 | Option | Meaning |
 |---|---|
 | `-o FILE` | Write the result here. |
-| `--format FORMAT` | Output format, overriding the file extension. Any format the library exports: `3mf` `amf` `dxf` `obj` `off` `pdf` `ply` `pov` `stl` `svg` `wrl` `x3d`. |
+| `--format FORMAT` | Output format, overriding the file extension. Any format the library exports: `3mf` `amf` `csg` `dxf` `obj` `off` `pdf` `ply` `pov` `stl` `svg` `wrl` `x3d`. |
 | `--ascii-stl` | Write STL as text instead of binary. |
 | `--profile FILE` | Time every user module and function call site and write a report to `FILE`. See [Profiling](#profiling). |
 | `--profile-format text\|csv` | Report format. Default `text`. |

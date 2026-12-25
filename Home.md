@@ -1,6 +1,6 @@
 # openscad_cpp_evaluator
 
-A C++20 library that runs [OpenSCAD](https://openscad.org) scripts and builds their geometry with [Manifold](https://github.com/elalish/manifold). It implements the whole OpenSCAD language plus a set of extensions, and exports to 3MF, STL, OBJ, AMF, OFF, PLY, VRML, X3D, POV-Ray, SVG, PDF and DXF. It is the evaluator behind [BelfrySCAD](https://github.com/BelfrySCAD/BelfrySCAD), but has no GUI of its own: a host program embeds it through its C++ or Python API.
+A C++20 library that runs [OpenSCAD](https://openscad.org) scripts and builds their geometry with [Manifold](https://github.com/elalish/manifold). It implements the whole OpenSCAD language plus a set of extensions, and exports to 3MF, STL, OBJ, AMF, OFF, PLY, VRML, X3D, POV-Ray, SVG, PDF, DXF and OpenSCAD's own `.csg`. It is the evaluator behind [BelfrySCAD](https://github.com/BelfrySCAD/BelfrySCAD), but has no GUI of its own: a host program embeds it through its C++ or Python API.
 
 ```sh
 pip install openscad-cpp-evaluator

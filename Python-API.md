@@ -443,6 +443,9 @@ a list of warnings to show (open shells, mesh problems, slivers removed);
 2D-only format gets a 3D model (`Current top level object is not a 2D
 object.`), an option is invalid, or the file cannot be written.
 
+`.csg` writes the model as plain OpenSCAD calls with exact shapes, not a mesh,
+and takes no options. See [Embedding Topics](Embedding-Topics#export).
+
 | Argument | Meaning |
 |---|---|
 | `ascii_stl` | ASCII STL instead of binary. |
@@ -458,7 +461,7 @@ from pathlib import Path
 from openscad_cpp_evaluator import Evaluator, export_extensions, export_model
 
 print(export_extensions())
-# ['.3mf', '.amf', '.dxf', '.pdf', '.stl', '.obj', '.off', '.ply', '.pov', '.svg', '.wrl', '.x3d']
+# ['.3mf', '.amf', '.csg', '.dxf', '.pdf', '.stl', '.obj', '.off', '.ply', '.pov', '.svg', '.wrl', '.x3d']
 
 Path("parts.scad").write_text(
     'color("red") cube(10);\ntranslate([20,0,0]) color("blue") cube(5);\n')
@@ -466,6 +469,7 @@ ev = Evaluator()
 ev.evaluate("parts.scad")
 print(export_model("parts.3mf", ev.geometry))                    # []
 print(export_model("parts.stl", ev.geometry, ascii_stl=True))    # []
+print(export_model("parts.csg", ev.geometry))                    # []
 
 Path("plate.scad").write_text("difference() { square(40); translate([20,20]) circle(5); }\n")
 ev2 = Evaluator()

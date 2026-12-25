@@ -23,7 +23,7 @@ What you get from one evaluation:
   timing, and statement/branch/body coverage.
 
 It also writes the geometry out (3MF, STL, OBJ, AMF, OFF, PLY, VRML, X3D,
-POV-Ray, and SVG/PDF/DXF for 2D models).
+POV-Ray, SVG/PDF/DXF for 2D models, and `.csg`, the model as plain OpenSCAD calls).
 
 The language it accepts is OpenSCAD's, plus a few extensions; see
 [Language Reference](Language-Reference) and [Extensions](Language-Extensions).
