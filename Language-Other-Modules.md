@@ -228,7 +228,8 @@ a larger tolerance to weld shut instead
 ## `import`
 
 ```openscad
-import(file, convexity = 10, layer = undef, id = undef, class = undef, repair = false)
+import(file, layer = undef, convexity = 10, origin = [0,0], scale = 1,
+       center = false, dpi = 72, id = undef, class = undef, repair = false)
 ```
 
 Loads an external file. What you get depends on the extension and on whether you call it as a **statement** or as an **expression**.
@@ -236,15 +237,19 @@ Loads an external file. What you get depends on the extension and on whether you
 | Argument | Positional | Default | Meaning |
 |---|---|---|---|
 | `file` | 1st | — | Path, resolved relative to the `.scad` file |
-| `convexity` | named only | `10` | Accepted and ignored (a preview hint) |
-| `layer` | named only | `undef` | DXF: import only that layer. SVG: import only that Inkscape layer (a `<g>` with `inkscape:groupmode="layer"`, matched by its `inkscape:label`) |
-| `origin`, `scale` | named only | `[0,0]`, `1` | DXF only — shift, then scale, the drawing as it is read |
+| `layer` | 2nd | `undef` | DXF: import only that layer. SVG: import only that Inkscape layer (a `<g>` with `inkscape:groupmode="layer"`, matched by its `inkscape:label`) |
+| `convexity` | 3rd | `10` | Accepted and ignored (a preview hint) |
+| `origin`, `scale` | 4th, 5th | `[0,0]`, `1` | DXF only — shift, then scale, the drawing as it is read |
 | `dpi` | named only | `72` | SVG only — what a unitless length means; below 0.001 warns and uses 72 |
 | `center` | named only | `false` | Center the import on its bounding box. Every format; only a real `true` counts |
 | `id` | named only | `undef` | SVG only — import one element by its `id` |
 | `class` | named only | `undef` | SVG only — import every element carrying that class. **Not an OpenSCAD parameter** — see below |
 | `repair` | named only | `false` | Try to make a broken 3D mesh manifold. **Not an OpenSCAD parameter** — see below |
 | `tolerance` | named only | `GRID_FINE` | With `repair`, how far apart two vertices may be and still be welded. **Not an OpenSCAD parameter** |
+
+The positions are OpenSCAD's, so `import("plate.dxf", "outline")` reads one layer.
+BelfrySCAD 1.122.1 (evaluator 1.75.1) and earlier took `layer`, `origin` and
+`scale` by name only and ignored them by position, so the names work everywhere.
 
 ### As a geometry statement
 
@@ -295,6 +300,7 @@ per-vertex colors all import.
 import("bracket.stl");
 linear_extrude(3) import("logo.svg");
 linear_extrude(3) import("plate.dxf", layer="outline");
+linear_extrude(3) import("plate.dxf", "outline", 10, [5, 5], 2);   // moved by origin, then doubled
 ```
 
 ### Importing part of an SVG

@@ -78,7 +78,7 @@ Every statement, function and special variable on one page, with its arguments. 
 | `cylinder(h, r1, r2, …)`  `cylinder(h, d = …)`  `cylinder(h, d1, d2, …)` | Cone, or by diameter |
 | `polyhedron(points, faces)` | [Polyhedron](Language-3D-Primitives#polyhedron) |
 | `polyhedron(vnf)`  `polyhedron(obj)` † | …from a BOSL2 VNF or a [`render()` object](Language-Extensions#polyhedron-from-a-vnf-or-object) |
-| `import("file.stl", convexity, center, repair = false, tolerance)` | [3D import](Language-Other-Modules#import): STL, OBJ, OFF, AMF, 3MF (`repair`, `tolerance` †) |
+| `import("file.stl", center = false, repair = false, tolerance)` | [3D import](Language-Other-Modules#import): STL, OBJ, OFF, AMF, 3MF (`repair`, `tolerance` †) |
 | `surface(file, center = false, invert = false)` | [Heightmap](Language-Other-Modules#surface) from a data file or image |
 | `levelset(f, bounds, isovalue, edge)` † | [Implicit surface](Language-Extensions#levelset) from a function or a field of values |
 
